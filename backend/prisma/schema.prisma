@@ -1,0 +1,131 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(uuid())
+  email          String   @unique
+  username       String   @unique
+  passwordHash   String
+  displayName    String?
+  avatarUrl      String?
+  bio            String?
+  interests      String[]
+  goals          String?
+  timezone       String   @default("UTC")
+  totalPoints    Int      @default(0)
+  currentStreak  Int      @default(0)
+  longestStreak  Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  ownedRooms       StudyRoom[]      @relation("RoomOwner")
+  memberships      RoomMember[]
+  pomodoroSessions PomodoroSession[]
+  focusLogs        FocusLog[]
+  tasks            Task[]
+  messages         Message[]
+
+  @@map("users")
+}
+
+model StudyRoom {
+  id          String   @id @default(uuid())
+  name        String
+  description String?
+  subject     String?
+  isPrivate   Boolean  @default(false)
+  password    String?
+  joinCode    String?  @unique
+  maxMembers  Int      @default(10)
+  ownerId     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  owner    User         @relation("RoomOwner", fields: [ownerId], references: [id])
+  members  RoomMember[]
+  sessions PomodoroSession[]
+  messages Message[]
+  tasks    Task[]
+
+  @@map("study_rooms")
+}
+
+model RoomMember {
+  id       String   @id @default(uuid())
+  userId   String
+  roomId   String
+  role     String   @default("member")
+  joinedAt DateTime @default(now())
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room StudyRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, roomId])
+  @@map("room_members")
+}
+
+model PomodoroSession {
+  id           String    @id @default(uuid())
+  userId       String
+  roomId       String?
+  focusMins    Int       @default(25)
+  breakMins    Int       @default(5)
+  cycles       Int       @default(0)
+  completedAt  DateTime?
+  startedAt    DateTime  @default(now())
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room StudyRoom? @relation(fields: [roomId], references: [id], onDelete: SetNull)
+
+  @@map("pomodoro_sessions")
+}
+
+model FocusLog {
+  id          String   @id @default(uuid())
+  userId      String
+  date        DateTime @default(now())
+  focusMins   Int      @default(0)
+  sessions    Int      @default(0)
+  pointsEarned Int     @default(0)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("focus_logs")
+}
+
+model Task {
+  id          String    @id @default(uuid())
+  userId      String
+  roomId      String?
+  title       String
+  description String?
+  priority    String    @default("medium")
+  completed   Boolean   @default(false)
+  dueDate     DateTime?
+  createdAt   DateTime  @default(now())
+
+  user User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room StudyRoom? @relation(fields: [roomId], references: [id], onDelete: SetNull)
+
+  @@map("tasks")
+}
+
+model Message {
+  id        String   @id @default(uuid())
+  userId    String
+  roomId    String
+  content   String
+  type      String   @default("text")
+  createdAt DateTime @default(now())
+
+  user User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  room StudyRoom @relation(fields: [roomId], references: [id], onDelete: Cascade)
+
+  @@map("messages")
+}

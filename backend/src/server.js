@@ -1,0 +1,44 @@
+require('dotenv').config();
+const express = require('express');
+const http = require('http');
+const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./utils/swagger');
+const { initSocket } = require('./socket');
+
+const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
+const roomRoutes = require('./routes/rooms');
+const taskRoutes = require('./routes/tasks');
+const sessionRoutes = require('./routes/sessions');
+const leaderboardRoutes = require('./routes/leaderboard');
+
+const app = express();
+const server = http.createServer(app);
+
+initSocket(server);
+
+app.use(helmet());
+app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 200 }));
+
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+app.use('/api/auth', authRoutes);
+app.use('/api/users', userRoutes);
+app.use('/api/rooms', roomRoutes);
+app.use('/api/tasks', taskRoutes);
+app.use('/api/sessions', sessionRoutes);
+app.use('/api/leaderboard', leaderboardRoutes);
+
+app.get('/api/health', (_, res) => res.json({ status: 'ok' }));
+
+app.use((err, req, res, next) => {
+  console.error(err.stack);
+  res.status(err.status || 500).json({ error: err.message || 'Internal Server Error' });
+});
+
+const PORT = process.env.PORT || 5000;
+server.listen(PORT, () => console.log(`FocusHub server running on port ${PORT}`));
