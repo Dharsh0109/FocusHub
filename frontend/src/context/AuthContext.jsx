@@ -10,12 +10,16 @@ export const AuthProvider = ({ children }) => {
 
   const loadUser = useCallback(async () => {
     const token = localStorage.getItem('fh_token');
-    if (!token) { setLoading(false); return; }
+    if (!token) { 
+      setLoading(false); 
+      return; 
+    }
     try {
       const data = await authApi.me();
       setUser(data);
       connectSocket(token);
-    } catch {
+    } catch (err) {
+      console.error('Failed to load user:', err);
       localStorage.removeItem('fh_token');
     } finally {
       setLoading(false);
@@ -26,6 +30,16 @@ export const AuthProvider = ({ children }) => {
 
   const login = async (credentials) => {
     const { token, user } = await authApi.login(credentials);
+    localStorage.setItem('fh_token', token);
+    setUser(user);
+    connectSocket(token);
+    return user;
+  };
+
+  const googleLogin = async (accessToken, userInfo = {}) => {
+    const res = await authApi.googleAuth({ accessToken, ...userInfo });
+    if (res.needsOnboarding) return res;
+    const { token, user } = res;
     localStorage.setItem('fh_token', token);
     setUser(user);
     connectSocket(token);
@@ -49,7 +63,7 @@ export const AuthProvider = ({ children }) => {
   const updateUser = (updates) => setUser((prev) => ({ ...prev, ...updates }));
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, googleLogin, register, logout, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

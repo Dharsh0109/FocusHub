@@ -150,8 +150,8 @@ const joinByCode = async (req, res, next) => {
 
 const leaveRoom = async (req, res, next) => {
   try {
-    await prisma.roomMember.delete({
-      where: { userId_roomId: { userId: req.user.id, roomId: req.params.id } },
+    await prisma.roomMember.deleteMany({
+      where: { roomId: req.params.id, userId: req.user.id }
     });
     res.json({ message: 'Left room' });
   } catch (err) { next(err); }

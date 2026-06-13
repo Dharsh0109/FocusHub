@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "dependencies": {
+    "@react-oauth/google": "^0.13.5",
     "framer-motion": "^11.0.20",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
@@ -31,6 +32,6 @@
   },
   "proxy": "http://localhost:5000",
   "devDependencies": {
-    "eslint-plugin-react-hooks": "^7.1.0"
+    "eslint-plugin-react-hooks": "^4.6.2"
   }
 }

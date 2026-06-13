@@ -11,12 +11,13 @@ model User {
   id             String   @id @default(uuid())
   email          String   @unique
   username       String   @unique
-  passwordHash   String
+  passwordHash   String?
   displayName    String?
   avatarUrl      String?
   bio            String?
   interests      String[]
   goals          String?
+  phone          String?
   timezone       String   @default("UTC")
   totalPoints    Int      @default(0)
   currentStreak  Int      @default(0)

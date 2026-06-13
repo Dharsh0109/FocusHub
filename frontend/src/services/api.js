@@ -20,6 +20,7 @@ const apiFetch = async (path, options = {}) => {
 export const authApi = {
   register: (body) => apiFetch('/auth/register', { method: 'POST', body }),
   login: (body) => apiFetch('/auth/login', { method: 'POST', body }),
+  googleAuth: (body) => apiFetch('/auth/google', { method: 'POST', body }),
   me: () => apiFetch('/auth/me'),
 };
 

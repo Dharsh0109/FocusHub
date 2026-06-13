@@ -2,11 +2,9 @@
 
 A production-level full-stack real-time collaborative study platform built with React, Node.js/Express, PostgreSQL (Prisma), and Socket.io.
 
----
 
 ## 🏗️ Architecture
 
-```
 focushub/
 ├── backend/                  # Node.js + Express + Prisma + Socket.io
 │   ├── prisma/
@@ -31,9 +29,7 @@ focushub/
         ├── services/         # api.js (apiFetch wrapper for all endpoints)
         ├── socket/           # Socket.io client singleton
         └── utils/            # helpers, constants
-```
 
----
 
 ## ✨ Features
 
@@ -66,40 +62,39 @@ npm run install:all  # installs backend + frontend deps
 ```
 
 ### 2. Configure Backend
-
-```bash
+bash
 cd backend
 cp .env.example .env
 # Edit .env with your DATABASE_URL and JWT_SECRET
-```
+
 
 ### 3. Run Database Migrations
 
-```bash
+bash
 cd backend
 npx prisma migrate dev --name init
 npx prisma generate
-```
+
 
 ### 4. Start Development
 
-```bash
+bash
 # From root (runs both backend + frontend concurrently)
 npm run dev
 
 # Or individually:
 cd backend && npm run dev    # http://localhost:5000
 cd frontend && npm start     # http://localhost:3000
-```
+
 
 ### 5. API Docs
 Visit `http://localhost:5000/api/docs` for Swagger UI.
 
----
+
 
 ## 🗄️ Database Schema
 
-```
+
 users           → id, email, username, passwordHash, interests[], totalPoints, currentStreak
 study_rooms     → id, name, subject, isPrivate, password, maxMembers, ownerId
 room_members    → userId, roomId, role (owner/member)
@@ -107,9 +102,7 @@ pomodoro_sessions → userId, roomId, focusMins, breakMins, cycles, completedAt
 focus_logs      → userId, date, focusMins, sessions, pointsEarned
 tasks           → userId, roomId, title, priority, completed, dueDate
 messages        → userId, roomId, content, type
-```
 
----
 
 ## 🌐 Deployment
 

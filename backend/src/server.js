@@ -17,13 +17,14 @@ const leaderboardRoutes = require('./routes/leaderboard');
 
 const app = express();
 const server = http.createServer(app);
+app.set('trust proxy', true);
 
 initSocket(server);
 
 app.use(helmet());
 app.use(cors({ origin: process.env.CLIENT_URL, credentials: true }));
 app.use(express.json({ limit: '10mb' }));
-app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 200 }));
+// app.use(rateLimit({ windowMs: 15 * 60 * 1000, max: 200 }));
 
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
 app.use('/api/auth', authRoutes);
@@ -32,6 +33,7 @@ app.use('/api/rooms', roomRoutes);
 app.use('/api/tasks', taskRoutes);
 app.use('/api/sessions', sessionRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
+
 
 app.get('/api/health', (_, res) => res.json({ status: 'ok' }));
 
