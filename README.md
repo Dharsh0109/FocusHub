@@ -67,6 +67,12 @@ cd backend
 cp .env.example .env
 # Edit .env with your DATABASE_URL and JWT_SECRET
 
+### Frontend Environment
+```bash
+cd frontend
+cp .env.example .env
+# Set REACT_APP_API_URL, REACT_APP_SOCKET_URL, and REACT_APP_GOOGLE_CLIENT_ID
+```
 
 ### 3. Run Database Migrations
 
