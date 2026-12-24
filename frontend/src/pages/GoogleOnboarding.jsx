@@ -12,10 +12,10 @@ export default function GoogleOnboarding() {
   const [loading, setLoading] = useState(false);
 
   const googleData = state?.googleData;
-  const accessToken = state?.accessToken;
+  const idToken = state?.idToken;
 
   // If someone lands here without Google data, redirect to login
-  if (!googleData || !accessToken) {
+  if (!googleData || !idToken) {
     navigate('/login', { replace: true });
     return null;
   }
@@ -23,7 +23,7 @@ export default function GoogleOnboarding() {
   const onSubmit = async (data) => {
     setLoading(true);
     try {
-      await googleLogin(accessToken, {
+      await googleLogin(idToken, {
         email: googleData.email,
         name: googleData.name,
         picture: googleData.picture,

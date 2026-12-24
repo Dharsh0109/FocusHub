@@ -58,7 +58,13 @@ const verifyGoogleToken = (idToken) =>
       res.on('end', () => {
         try {
           const payload = JSON.parse(data);
-          if (payload.error_description) return reject(new Error('Invalid Google token'));
+          if (res.statusCode !== 200 || payload.error_description) {
+            return reject(new Error('Invalid Google token'));
+          }
+          const configuredClientId = process.env.GOOGLE_CLIENT_ID;
+          if (configuredClientId && payload.aud !== configuredClientId) {
+            return reject(new Error('Google token audience does not match this application'));
+          }
           resolve(payload);
         } catch { reject(new Error('Invalid Google token')); }
       });
@@ -67,15 +73,20 @@ const verifyGoogleToken = (idToken) =>
 
 const googleAuth = async (req, res, next) => {
   try {
-    const { accessToken, email, name, picture, sub: googleId, username, phone } = req.body;
-    if (!accessToken && !email) return res.status(400).json({ error: 'Google credentials required' });
+    const { idToken, accessToken, email, name, picture, username } = req.body;
+    if (!idToken && !accessToken) {
+      return res.status(400).json({ error: 'Google credentials required' });
+    }
 
-    // Verify the access token with Google to get user info
     let googleEmail = email;
     let googleName = name;
     let googlePicture = picture;
-
-    if (accessToken && !email) {
+    if (idToken) {
+      const payload = await verifyGoogleToken(idToken);
+      googleEmail = payload.email;
+      googleName = payload.name;
+      googlePicture = payload.picture;
+    } else if (accessToken) {
       const response = await new Promise((resolve, reject) => {
         https.get(
           'https://www.googleapis.com/oauth2/v3/userinfo',

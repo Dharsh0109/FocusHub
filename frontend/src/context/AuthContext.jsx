@@ -36,8 +36,8 @@ export const AuthProvider = ({ children }) => {
     return user;
   };
 
-  const googleLogin = async (accessToken, userInfo = {}) => {
-    const res = await authApi.googleAuth({ accessToken, ...userInfo });
+  const googleLogin = async (idToken, userInfo = {}) => {
+    const res = await authApi.googleAuth({ idToken, ...userInfo });
     if (res.needsOnboarding) return res;
     const { token, user } = res;
     localStorage.setItem('fh_token', token);
