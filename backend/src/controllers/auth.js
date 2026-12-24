@@ -1,7 +1,9 @@
 const bcrypt = require('bcryptjs');
 const prisma = require('../utils/prisma');
 const { signToken } = require('../utils/jwt');
-const https = require('https');
+const { OAuth2Client } = require('google-auth-library');
+
+const googleClient = new OAuth2Client();
 
 const register = async (req, res, next) => {
   try {
@@ -48,65 +50,44 @@ const me = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-// Verify Google token and return payload
-const verifyGoogleToken = (idToken) =>
-  new Promise((resolve, reject) => {
-    const url = `https://oauth2.googleapis.com/tokeninfo?id_token=${idToken}`;
-    https.get(url, (res) => {
-      let data = '';
-      res.on('data', (chunk) => { data += chunk; });
-      res.on('end', () => {
-        try {
-          const payload = JSON.parse(data);
-          if (res.statusCode !== 200 || payload.error_description) {
-            return reject(new Error('Invalid Google token'));
-          }
-          const configuredClientId = process.env.GOOGLE_CLIENT_ID;
-          if (configuredClientId && payload.aud !== configuredClientId) {
-            return reject(new Error('Google token audience does not match this application'));
-          }
-          resolve(payload);
-        } catch { reject(new Error('Invalid Google token')); }
-      });
-    }).on('error', reject);
+const verifyGoogleToken = async (idToken) => {
+  const configuredClientId = process.env.GOOGLE_CLIENT_ID;
+  if (!configuredClientId) throw new Error('Google OAuth is not configured');
+
+  const ticket = await googleClient.verifyIdToken({
+    idToken,
+    audience: configuredClientId,
   });
+  const payload = ticket.getPayload();
+
+  const validIssuers = ['accounts.google.com', 'https://accounts.google.com'];
+  if (!payload || !validIssuers.includes(payload.iss)) {
+    throw new Error('Invalid Google token issuer');
+  }
+  if (payload.email_verified !== true || !payload.email) {
+    throw new Error('Google account email is not verified');
+  }
+
+  return payload;
+};
 
 const googleAuth = async (req, res, next) => {
   try {
-    const { idToken, accessToken, email, name, picture, username } = req.body;
-    if (!idToken && !accessToken) {
+    const { idToken, username } = req.body;
+    if (!idToken) {
       return res.status(400).json({ error: 'Google credentials required' });
     }
 
-    let googleEmail = email;
-    let googleName = name;
-    let googlePicture = picture;
-    if (idToken) {
-      const payload = await verifyGoogleToken(idToken);
-      googleEmail = payload.email;
-      googleName = payload.name;
-      googlePicture = payload.picture;
-    } else if (accessToken) {
-      const response = await new Promise((resolve, reject) => {
-        https.get(
-          'https://www.googleapis.com/oauth2/v3/userinfo',
-          { headers: { Authorization: `Bearer ${accessToken}` } },
-          (res) => {
-            let data = '';
-            res.on('data', (chunk) => { data += chunk; });
-            res.on('end', () => {
-              try { resolve(JSON.parse(data)); }
-              catch { reject(new Error('Invalid Google response')); }
-            });
-          }
-        ).on('error', reject);
-      });
-      googleEmail = response.email;
-      googleName = response.name;
-      googlePicture = response.picture;
+    let payload;
+    try {
+      payload = await verifyGoogleToken(idToken);
+    } catch (err) {
+      err.status = 401;
+      throw err;
     }
-
-    if (!googleEmail) return res.status(400).json({ error: 'Could not retrieve email from Google' });
+    const googleEmail = payload.email;
+    const googleName = payload.name;
+    const googlePicture = payload.picture;
 
     let user = await prisma.user.findUnique({ where: { email: googleEmail } });
 

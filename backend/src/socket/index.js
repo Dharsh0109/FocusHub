@@ -6,7 +6,14 @@ const roomTimers = new Map();
 
 const initSocket = (server) => {
   const io = new Server(server, {
-    cors: { origin: process.env.CLIENT_URL, credentials: true },
+    cors: {
+      origin: [
+        process.env.CLIENT_URL,
+        'http://localhost:3000',
+        'http://localhost:3010',
+      ].filter(Boolean),
+      credentials: true,
+    },
   });
 
   io.use((socket, next) => {
