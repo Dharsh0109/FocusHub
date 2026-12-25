@@ -53,9 +53,30 @@ const completeSession = async (req, res, next) => {
         });
       }
 
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStart = new Date(yesterday);
+      const yesterdayLog = await tx.focusLog.findFirst({
+        where: { userId: req.user.id, date: { gte: yesterdayStart, lt: today } },
+      });
+      const user = await tx.user.findUnique({
+        where: { id: req.user.id },
+        select: { currentStreak: true, longestStreak: true },
+      });
+
+      let currentStreak = user?.currentStreak || 0;
+      if (!existingLog) {
+        currentStreak = yesterdayLog ? currentStreak + 1 : 1;
+      }
+      const longestStreak = Math.max(user?.longestStreak || 0, currentStreak);
+
       await tx.user.update({
         where: { id: req.user.id },
-        data: { totalPoints: { increment: points } },
+        data: {
+          totalPoints: { increment: points },
+          currentStreak,
+          longestStreak,
+        },
       });
     });
 

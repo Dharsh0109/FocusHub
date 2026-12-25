@@ -26,12 +26,23 @@ const updateProfile = async (req, res, next) => {
 const getStats = async (req, res, next) => {
   try {
     const userId = req.user.id;
-    const [logs, sessions] = await Promise.all([
+    const [logs, sessions, focusAggregate, user] = await Promise.all([
       prisma.focusLog.findMany({ where: { userId }, orderBy: { date: 'desc' }, take: 30 }),
       prisma.pomodoroSession.count({ where: { userId, completedAt: { not: null } } }),
+      prisma.focusLog.aggregate({ where: { userId }, _sum: { focusMins: true } }),
+      prisma.user.findUnique({
+        where: { id: userId },
+        select: { totalPoints: true, currentStreak: true, longestStreak: true },
+      }),
     ]);
-    const totalFocusMins = logs.reduce((s, l) => s + l.focusMins, 0);
-    res.json({ logs, totalFocusMins, completedSessions: sessions });
+    res.json({
+      logs,
+      totalFocusMins: focusAggregate._sum.focusMins || 0,
+      completedSessions: sessions,
+      totalPoints: user?.totalPoints || 0,
+      currentStreak: user?.currentStreak || 0,
+      longestStreak: user?.longestStreak || 0,
+    });
   } catch (err) { next(err); }
 };
 

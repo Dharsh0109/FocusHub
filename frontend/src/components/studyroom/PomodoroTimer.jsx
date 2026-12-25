@@ -34,6 +34,7 @@ export default function PomodoroTimer({ roomId }) {
 
   const markSessionCompleted = useCallback(() => {
     localStorage.setItem('fh_session_completed', Date.now().toString());
+    window.dispatchEvent(new CustomEvent('focushub:session-completed'));
   }, []);
 
   useEffect(() => {
@@ -52,9 +53,14 @@ export default function PomodoroTimer({ roomId }) {
         clearTick();
         if (pomodoroState.phase === 'focus') {
           if (sessionRef.current) { 
-            sessionsApi.complete(sessionRef.current).catch(() => {}); 
+            const completedSessionId = sessionRef.current;
             sessionRef.current = null;
-            markSessionCompleted();
+            sessionsApi.complete(completedSessionId)
+              .then(() => markSessionCompleted())
+              .catch((err) => {
+                toast.error('Could not save focus session: ' + err.message);
+                sessionRef.current = completedSessionId;
+              });
           }
           setCycles((c) => c + 1);
           toast.success('Focus session complete! Take a break 🎉');
