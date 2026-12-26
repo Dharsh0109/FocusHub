@@ -80,8 +80,6 @@ function RoomCard({ room, currentUserId, onJoin, onEnter, onShowCode }) {
 function JoinByCodeBar({ onJoined }) {
   const [code, setCode]               = useState('');
   const [loading, setLoading]         = useState(false);
-  const [needsPassword, setNeedsPassword] = useState(false);
-  const [password, setPassword]       = useState('');
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
@@ -89,17 +87,12 @@ function JoinByCodeBar({ onJoined }) {
     if (!code.trim()) return;
     setLoading(true);
     try {
-      const result = await roomsApi.joinByCode({ code: code.trim(), password: password || undefined });
+      const result = await roomsApi.joinByCode({ code: code.trim() });
       toast.success('Joined room!');
       onJoined();
       navigate(`/room/${result.roomId}`);
     } catch (err) {
-      if (err.message === 'Invalid room password') {
-        setNeedsPassword(true);
-        toast.error('This room requires a password');
-      } else {
-        toast.error(err.message);
-      }
+      toast.error(err.message);
     } finally {
       setLoading(false);
     }
@@ -111,28 +104,12 @@ function JoinByCodeBar({ onJoined }) {
       <form onSubmit={handleSubmit} className="flex flex-wrap gap-2">
         <input
           value={code}
-          onChange={(e) => { setCode(e.target.value.toUpperCase()); setNeedsPassword(false); setPassword(''); }}
+          onChange={(e) => setCode(e.target.value.toUpperCase())}
           placeholder="Enter 6-char code (e.g. ABC123)"
           className="input flex-1 min-w-[180px] font-mono tracking-widest uppercase"
           maxLength={6}
           aria-label="Room join code"
         />
-        <AnimatePresence>
-          {needsPassword && (
-            <motion.input
-              initial={{ opacity: 0, width: 0 }}
-              animate={{ opacity: 1, width: 'auto' }}
-              exit={{ opacity: 0, width: 0 }}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              type="password"
-              placeholder="Room password"
-              className="input flex-1 min-w-[140px]"
-              autoFocus
-              aria-label="Room password"
-            />
-          )}
-        </AnimatePresence>
         <button type="submit" disabled={loading || code.length < 6} className="btn-primary px-5 disabled:opacity-40">
           {loading ? 'Joining…' : 'Join'}
         </button>
@@ -158,11 +135,6 @@ function JoinCodeModal({ room, onClose }) {
         <div className="bg-[#FAF089] rounded-[20px] px-8 py-4 text-4xl font-bold font-mono tracking-[0.3em] text-[#18181B] select-all">
           {room?.joinCode}
         </div>
-        {room?.isPrivate && (
-          <p className="text-xs text-[#DC2626] text-center">
-            ⚠️ Private room — invited users will also need the room password.
-          </p>
-        )}
         <div className="flex gap-3 w-full">
           <button onClick={copy}    className="btn-butter flex-1">{copied ? '✓ Copied!' : 'Copy Code'}</button>
           <button onClick={onClose} className="btn-ghost  flex-1 border border-[#F2EFE9]">Close</button>
@@ -183,9 +155,7 @@ export default function Dashboard() {
   const [rooms, setRooms]                 = useState([]);
   const [roomsLoading, setRoomsLoading]   = useState(true);
   const [createOpen, setCreateOpen]       = useState(false);
-  const [joinModal, setJoinModal]         = useState(null);
   const [codeModal, setCodeModal]         = useState(null);
-  const [joining, setJoining]             = useState(false);
   const [search, setSearch]               = useState('');
   const [subjectFilter, setSubjectFilter] = useState('');
   const [showPrivate, setShowPrivate]     = useState(true);
@@ -215,9 +185,7 @@ export default function Dashboard() {
     if (tab === 'stats' && typeof statsRefetch === 'function') statsRefetch();
   }, [tab, statsRefetch]);
 
-  const { register: regCreate, handleSubmit: handleCreate, reset: resetCreate, watch: watchCreate } = useForm({ defaultValues: { maxMembers: 10 } });
-  const { register: regJoin,   handleSubmit: handleJoin,   reset: resetJoin }   = useForm();
-  const isPrivateChecked = watchCreate('isPrivate');
+  const { register: regCreate, handleSubmit: handleCreate, reset: resetCreate } = useForm({ defaultValues: { maxMembers: 10 } });
 
   const fetchRooms = useCallback(async () => {
     setRoomsLoading(true);
@@ -276,30 +244,11 @@ export default function Dashboard() {
   };
 
   const handleJoinClick = async (room) => {
-    if (room.isPrivate && room.hasPassword) {
-      setJoinModal(room);
-    } else {
-      try {
-        await roomsApi.join(room.id, {});
-        navigate(`/room/${room.id}`);
-      } catch (err) {
-        toast.error(err.message);
-      }
-    }
-  };
-
-  const onJoinPrivate = async (data) => {
-    if (!joinModal) return;
-    setJoining(true);
     try {
-      await roomsApi.join(joinModal.id, { password: data.password });
-      setJoinModal(null);
-      resetJoin();
-      navigate(`/room/${joinModal.id}`);
+      await roomsApi.join(room.id, {});
+      navigate(`/room/${room.id}`);
     } catch (err) {
       toast.error(err.message);
-    } finally {
-      setJoining(false);
     }
   };
 
@@ -528,31 +477,10 @@ export default function Dashboard() {
               <label htmlFor="private" className="text-sm text-[#71717A]">Private Room</label>
             </div>
           </div>
-          {isPrivateChecked && (
-            <div>
-              <label className="label">Room Password</label>
-              <input {...regCreate('password')} type="password" className="input" placeholder="Set a password" />
-            </div>
-          )}
           <p className="text-xs text-[#A1A1AA]">A unique join code will be generated automatically.</p>
           <div className="flex gap-2 pt-1">
             <button type="button" onClick={() => setCreateOpen(false)} className="btn-ghost flex-1 border border-[#F2EFE9]">Cancel</button>
             <button type="submit" className="btn-primary flex-1">Create Room</button>
-          </div>
-        </form>
-      </Modal>
-
-      {/* Join Private Room Modal */}
-      <Modal open={!!joinModal} onClose={() => { setJoinModal(null); resetJoin(); }} title={`Join "${joinModal?.name}"`}>
-        <form onSubmit={handleJoin(onJoinPrivate)} className="space-y-3">
-          <p className="text-sm text-[#71717A]">This is a private room. Enter the password to join.</p>
-          <div>
-            <label className="label">Room Password</label>
-            <input {...regJoin('password', { required: true })} type="password" className="input" placeholder="Enter password" autoFocus />
-          </div>
-          <div className="flex gap-2">
-            <button type="button" onClick={() => { setJoinModal(null); resetJoin(); }} className="btn-ghost flex-1 border border-[#F2EFE9]">Cancel</button>
-            <button type="submit" disabled={joining} className="btn-primary flex-1">{joining ? 'Joining…' : 'Join Room'}</button>
           </div>
         </form>
       </Modal>

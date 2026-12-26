@@ -1,4 +1,3 @@
-const bcrypt = require('bcryptjs');
 const prisma = require('../utils/prisma');
 
 // Generate a random 6-character alphanumeric join code
@@ -7,7 +6,7 @@ const generateJoinCode = () =>
 
 const createRoom = async (req, res, next) => {
   try {
-    const { name, description, subject, isPrivate, password, maxMembers } = req.body;
+    const { name, description, subject, isPrivate, maxMembers } = req.body;
 
     // Generate a unique join code
     let joinCode;
@@ -28,8 +27,6 @@ const createRoom = async (req, res, next) => {
       ownerId: req.user.id,
       joinCode,
     };
-    if (isPrivate && password) data.password = await bcrypt.hash(password, 10);
-
     const room = await prisma.studyRoom.create({
       data: {
         ...data,
@@ -62,11 +59,7 @@ const getRooms = async (req, res, next) => {
       orderBy: { createdAt: 'desc' },
     });
 
-    // Strip password hash, expose only hasPassword boolean
-    const safe = rooms.map(({ password, ...r }) => ({
-      ...r,
-      hasPassword: !!password,
-    }));
+    const safe = rooms.map(({ password, ...room }) => room);
 
     res.json(safe);
   } catch (err) { next(err); }
@@ -84,7 +77,7 @@ const getRoom = async (req, res, next) => {
     });
     if (!room) return res.status(404).json({ error: 'Room not found' });
     const { password, ...safeRoom } = room;
-    res.json({ ...safeRoom, hasPassword: !!password });
+    res.json(safeRoom);
   } catch (err) { next(err); }
 };
 
@@ -103,12 +96,6 @@ const joinRoom = async (req, res, next) => {
     const memberCount = await prisma.roomMember.count({ where: { roomId: room.id } });
     if (memberCount >= room.maxMembers) return res.status(400).json({ error: 'Room is full' });
 
-    // Password check for private rooms
-    if (room.isPrivate && room.password) {
-      const valid = await bcrypt.compare(req.body.password || '', room.password);
-      if (!valid) return res.status(403).json({ error: 'Invalid room password' });
-    }
-
     const member = await prisma.roomMember.create({
       data: { userId: req.user.id, roomId: room.id },
     });
@@ -119,7 +106,7 @@ const joinRoom = async (req, res, next) => {
 // Join by 6-char code — works for both public and private rooms
 const joinByCode = async (req, res, next) => {
   try {
-    const { code, password } = req.body;
+    const { code } = req.body;
     if (!code) return res.status(400).json({ error: 'Join code is required' });
 
     const room = await prisma.studyRoom.findUnique({
@@ -136,12 +123,6 @@ const joinByCode = async (req, res, next) => {
     // Capacity
     const memberCount = await prisma.roomMember.count({ where: { roomId: room.id } });
     if (memberCount >= room.maxMembers) return res.status(400).json({ error: 'Room is full' });
-
-    // Password check for private rooms
-    if (room.isPrivate && room.password) {
-      const valid = await bcrypt.compare(password || '', room.password);
-      if (!valid) return res.status(403).json({ error: 'Invalid room password' });
-    }
 
     await prisma.roomMember.create({ data: { userId: req.user.id, roomId: room.id } });
     res.json({ roomId: room.id, alreadyMember: false });
