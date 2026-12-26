@@ -14,6 +14,7 @@ const roomRoutes = require('./routes/rooms');
 const taskRoutes = require('./routes/tasks');
 const sessionRoutes = require('./routes/sessions');
 const leaderboardRoutes = require('./routes/leaderboard');
+const prisma = require('./utils/prisma');
 
 const app = express();
 const server = http.createServer(app);
@@ -47,7 +48,18 @@ app.use('/api/sessions', sessionRoutes);
 app.use('/api/leaderboard', leaderboardRoutes);
 
 
-app.get('/api/health', (_, res) => res.json({ status: 'ok' }));
+app.get('/api/health', async (_, res) => {
+  try {
+    await prisma.$queryRaw`SELECT 1`;
+    res.json({ status: 'ok', database: 'connected' });
+  } catch (err) {
+    res.status(503).json({
+      status: 'degraded',
+      database: 'disconnected',
+      error: 'Database unavailable',
+    });
+  }
+});
 
 app.use((err, req, res, next) => {
   console.error(err.stack);

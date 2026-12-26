@@ -1,0 +1,20 @@
+services:
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: focushub
+      POSTGRES_USER: focushub
+      POSTGRES_PASSWORD: focushub
+    ports:
+      - "5433:5432"
+    volumes:
+      - focushub_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U focushub -d focushub"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+volumes:
+  focushub_postgres_data:
