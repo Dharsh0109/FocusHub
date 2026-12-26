@@ -38,17 +38,17 @@ export default function LoginForm({ onSuccess }) {
       <GoogleAuthButton onSuccess={handleGoogleSuccess} label="Continue with Google" />
 
       <div className="auth-divider">
-        <span>or sign in with email</span>
+        <span>or sign in with username</span>
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="auth-form">
         <div className="auth-field">
-          <label className="auth-label">Username or Email</label>
+          <label className="auth-label">Username</label>
           <input
             {...register('identifier', { required: 'This field is required' })}
             type="text"
             className={`auth-input${errors.identifier ? ' auth-input-error' : ''}`}
-            placeholder="johndoe or you@example.com"
+            
             autoComplete="username"
           />
           {errors.identifier && <p className="auth-error">{errors.identifier.message}</p>}
@@ -66,7 +66,6 @@ export default function LoginForm({ onSuccess }) {
               {...register('password', { required: 'Password is required' })}
               type={showPassword ? 'text' : 'password'}
               className={`auth-input${errors.password ? ' auth-input-error' : ''}`}
-              placeholder="••••••••"
               autoComplete="current-password"
             />
             <button type="button" className="auth-eye" onClick={() => setShowPassword(v => !v)}>
