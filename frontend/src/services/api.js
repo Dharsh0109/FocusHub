@@ -40,6 +40,7 @@ export const roomsApi = {
   joinRoom: (id, body) => apiFetch(`/rooms/${id}/join`, { method: 'POST', body }),
   joinByCode: (body) => apiFetch('/rooms/join-by-code', { method: 'POST', body }),
   leave: (id) => apiFetch(`/rooms/${id}/leave`, { method: 'DELETE' }),
+  delete: (id) => apiFetch(`/rooms/${id}`, { method: 'DELETE' }),
   getMessages: (id) => apiFetch(`/rooms/${id}/messages`),
 };
 

@@ -12,7 +12,7 @@ import { SUBJECTS } from '../utils/helpers';
 import { toast } from 'react-toastify';
 
 // ─── Room Card ────────────────────────────────────────────────────────────────
-function RoomCard({ room, currentUserId, onJoin, onEnter, onShowCode }) {
+function RoomCard({ room, currentUserId, onJoin, onEnter, onShowCode, onDelete }) {
   const memberCount = room._count?.members || 0;
   const isFull   = memberCount >= room.maxMembers;
   const isMember = (room.members || []).some((m) => m.userId === currentUserId);
@@ -54,6 +54,16 @@ function RoomCard({ room, currentUserId, onJoin, onEnter, onShowCode }) {
               title="Show join code"
             >
               #{room.joinCode}
+            </button>
+          )}
+          {isOwner && (
+            <button
+              onClick={() => onDelete(room)}
+              className="text-xs px-3 py-1.5 rounded-pill border border-[#FECACA] text-[#DC2626] hover:bg-[#FEF2F2] transition-all font-semibold"
+              title="Delete room"
+              aria-label={`Delete ${room.name}`}
+            >
+              Delete
             </button>
           )}
           {isMember ? (
@@ -252,6 +262,17 @@ export default function Dashboard() {
     }
   };
 
+  const handleDeleteRoom = async (room) => {
+    if (!window.confirm(`Delete "${room.name}"? This also removes its members, messages, tasks, sessions, and other room data.`)) return;
+    try {
+      await roomsApi.delete(room.id);
+      toast.success('Room deleted');
+      await fetchRooms();
+    } catch (err) {
+      toast.error(err.message);
+    }
+  };
+
   const handleEnter = (room) => navigate(`/room/${room.id}`);
 
   return (
@@ -361,6 +382,7 @@ export default function Dashboard() {
                     onJoin={handleJoinClick}
                     onEnter={handleEnter}
                     onShowCode={setCodeModal}
+                    onDelete={handleDeleteRoom}
                   />
                 ))}
                 {filteredRooms.length === 0 && (

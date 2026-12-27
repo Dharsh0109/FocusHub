@@ -138,6 +138,23 @@ const leaveRoom = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
+const deleteRoom = async (req, res, next) => {
+  try {
+    const room = await prisma.studyRoom.findUnique({
+      where: { id: req.params.id },
+      select: { id: true, ownerId: true },
+    });
+
+    if (!room) return res.status(404).json({ error: 'Room not found' });
+    if (room.ownerId !== req.user.id) {
+      return res.status(403).json({ error: 'Only the room owner can delete this room' });
+    }
+
+    await prisma.studyRoom.delete({ where: { id: room.id } });
+    res.json({ message: 'Room deleted' });
+  } catch (err) { next(err); }
+};
+
 const getMessages = async (req, res, next) => {
   try {
     const messages = await prisma.message.findMany({
@@ -150,4 +167,4 @@ const getMessages = async (req, res, next) => {
   } catch (err) { next(err); }
 };
 
-module.exports = { createRoom, getRooms, getRoom, joinRoom, joinByCode, leaveRoom, getMessages };
+module.exports = { createRoom, getRooms, getRoom, joinRoom, joinByCode, leaveRoom, deleteRoom, getMessages };
